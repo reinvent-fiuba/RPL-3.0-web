@@ -1,3 +1,5 @@
 /node_modules/
 /lib/
 /.vscode/
+# Local settings. An image has the ones in .env.production.
+/.env.local

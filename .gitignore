@@ -56,6 +56,11 @@ typings/
 
 # dotenv environment variables file
 .env.development
+.env.local
+.env.*.local
+
+# core dumps
+core
 
 # next.js build output
 .next
@@ -65,6 +70,13 @@ dist/
 
 .DS_Store
 
-lib/
+/lib/
 
 stats.json
+
+# TypeScript build info
+tsconfig.tsbuildinfo
+
+# Playwright output
+/test-results/
+/playwright-report/

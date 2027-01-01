@@ -1,0 +1,7 @@
+# The load balancer cuts an answer after 30 seconds by default, and cloning a big course takes longer.
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: webapp
+spec:
+  timeoutSec: 130

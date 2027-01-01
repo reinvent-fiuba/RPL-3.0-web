@@ -1,40 +1,38 @@
-#### Stage 1: Build the react application
-# FROM node:12.4.0-alpine as build
+# Multi-stage Dockerfile for RPL-3.0 Web (Next.js 15)
+FROM node:22-alpine AS builder
 
-# # Configure the main working directory inside the docker image. 
-# # This is the base directory used in any further RUN, COPY, and ENTRYPOINT 
-# # commands.
-# WORKDIR /app
+WORKDIR /app
 
-# # Copy the package.json as well as the package-lock.json and install 
-# # the dependencies. This is a separate step so the dependencies 
-# # will be cached unless changes to one of those two files 
-# # are made.
-# COPY package.json package-lock.json ./
-# RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# # Copy the main application
-# COPY . ./
+COPY . ./
 
-# # ENVS to then be used by .env.production compiled with webpack
-# ARG API_BASE_URL
-# ENV API_BASE_URL=${API_BASE_URL}
+# Goes into the pages when they are built. The other values are in .env.production.
+ARG NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=""
+ENV NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=${NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET}
 
-# ARG CLOUDINARY_UPLOAD_PRESET
-# ENV CLOUDINARY_UPLOAD_PRESET=${CLOUDINARY_UPLOAD_PRESET}
+RUN npm run build
 
-# ARG CLOUDINARY_URL
-# ENV CLOUDINARY_URL=${CLOUDINARY_URL}
+# Stage 2: Production
+FROM node:22-alpine
 
-# # Build the application
-# RUN npm run build
+WORKDIR /app
 
-# Set nginx base image
-FROM nginx
+ENV NODE_ENV=production
 
-# Copy the react build from Stage 1
-# COPY --from=build /app/dist /var/www
-COPY ./dist /var/www
+# Copy built assets and dependencies
+COPY --from=builder /app/package.json /app/package-lock.json ./
+# The server reads it when it starts too: without it, it compresses the live results and holds them back.
+COPY --from=builder /app/next.config.mjs ./
+COPY --from=builder /app/.next /app/.next
+COPY --from=builder /app/public /app/public
+COPY --from=builder /app/node_modules /app/node_modules
 
-# Copy custom configuration file from the current directory
-COPY nginx.conf /etc/nginx/nginx.conf
+# The port of kubernetes/services/web.yaml, the same one as the old app's nginx: while the new version
+# starts, the service keeps reaching the old one.
+EXPOSE 80
+
+# Longer than the 600 seconds that Google's load balancer keeps its connections. With Next's 5 seconds, it can
+# send a request through a connection that has just been closed, and the browser gets a 502.
+CMD ["node_modules/.bin/next", "start", "-p", "80", "--keepAliveTimeout", "620000"]

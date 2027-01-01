@@ -19,7 +19,17 @@ spec:
       containers:
       - name: webapp
         image: gcr.io/rpl2-fiuba/rpl-3.0-web:latest
+        # The Next.js server. It serves the pages and forwards /users_api and /activities_api to the
+        # API services. The port is the one in the Dockerfile.
+        ports:
+        - containerPort: 80
+        # The GCE ingress builds its health check from this probe: "/" answers 200.
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 10
         resources:
           requests:
-            cpu: 1m
-            memory: 30Mi
+            cpu: 50m
+            memory: 200Mi  # a Node server, not nginx

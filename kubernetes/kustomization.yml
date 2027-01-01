@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - deployments/web.yaml
   - services/web.yaml
+  - services/backend-config.yaml
